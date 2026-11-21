@@ -3719,3 +3719,20 @@ Le free tier dort après 15min. Pour que le cron à 9h s'exécute:
 - `ChurchRegistrationPage.jsx` utilise maintenant `getErrorMessage()` (messages traduits)
 
 **Tests (base réelle):** recherche paginée et insensible à la casse ✅, mauvais mot de passe sur compte existant → 409 ✅, création + réutilisation avec bon mot de passe ✅ (compte test supprimé), serveur local : login mauvais mdp → 401 ✅
+
+---
+
+### 2026-11-21 - Incident : projet Supabase mis en pause (facture impayée) → rétabli
+
+**Symptôme:** impossible de se connecter ; console navigateur `ERR_NAME_NOT_RESOLVED` sur `aylaukfeebssvzrupvjd.supabase.co`, backend Vercel `{"error":"fetch failed"}`.
+
+**Cause:** facture Supabase impayée (organisation `ulfrank2024`) → projet "projet immigration" mis en pause, son adresse DNS supprimée. Même cause probable que la perte de l'ancien projet `mlsrof…`.
+
+**Résolution:**
+1. Facture payée
+2. Project Settings → General → **Project availability → Resume project** (le paiement seul ne relance PAS le projet)
+3. Redémarrage ~2 min (erreur 521 pendant la relance)
+
+**Vérifications après relance:** ✅ 28/28 tables `xeden`, ✅ données conservées (2 églises, 2 événements, 3 liens `church_users_v2`), ✅ Super Admin présent, ✅ accès `anon` refusé, ✅ bucket `xeden_event_images`, ✅ backend Vercel lit `xeden`, ✅ login mauvais mdp → 401 (correctif du 17/11 bien déployé). Aucune modification de code nécessaire.
+
+**Prévention:** garder un moyen de paiement valide dans Supabase → Billing ; en cas de `ERR_NAME_NOT_RESOLVED` sur `*.supabase.co`, vérifier d'abord la facturation et "Resume project".
