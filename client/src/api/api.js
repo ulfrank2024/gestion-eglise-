@@ -46,8 +46,12 @@ apiClient.interceptors.response.use(
 
     const status = error.response.status;
 
-    // 401 → déconnexion et redirection vers login
-    if (status === 401) {
+    // Une tentative de connexion ratée (mauvais mot de passe) renvoie aussi 401 :
+    // dans ce cas, ne pas recharger la page, sinon le message d'erreur disparaît.
+    const isAuthAttempt = /\/auth\/(login|forgot-password|reset-password)/.test(error.config?.url || '');
+
+    // 401 → déconnexion et redirection vers login (session expirée / token invalide)
+    if (status === 401 && !isAuthAttempt) {
       localStorage.removeItem('supabase.auth.token');
       localStorage.removeItem('selected_church_id');
       const path = window.location.pathname;
