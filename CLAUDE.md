@@ -3756,4 +3756,13 @@ Le free tier dort après 15min. Pour que le cron à 9h s'exécute:
 
 **Tests:** build client ✅ ; serveur local + base réelle avec compte temporaire (supprimé) : mauvais mdp → 401 ✅, bon mdp → token + refresh_token ✅, 2 connexions simultanées → 2 sessions distinctes ✅, `/auth/me` avec le token → 200 ✅
 
+**Double vérification (navigateur réel, site en ligne) — bug supplémentaire trouvé et corrigé:**
+- ❌→✅ Mauvais mot de passe : aucun message affiché. L'intercepteur Axios (`api.js`) rechargeait la page de login sur **toute** réponse 401, y compris une tentative de connexion ratée → message effacé. Régression introduite le 17/11 (login 500→401), touchait aussi la connexion **membre**. Correctif : `/auth/login`, `/auth/forgot-password`, `/auth/reset-password` exclus de la redirection 401 (commit `92a7208`).
+- Tests Chromium headless sur https://gestion-eglise-delta.vercel.app avec comptes/église temporaires (supprimés ensuite) :
+  - ✅ Admin, **Supabase bloqué** (reproduit « Load failed ») → `/admin/dashboard`
+  - ✅ Admin, réseau normal → `/admin/dashboard`
+  - ✅ Super Admin, Supabase bloqué → `/super-admin/dashboard`
+  - ✅ Super Admin, réseau normal → `/super-admin/dashboard`
+  - ✅ Mauvais mot de passe Admin / Membre / Super Admin → message « Identifiants invalides… » affiché
+
 **Reste:** les envois d'images (événement, logo) se font encore directement vers Supabase Storage depuis le navigateur → à faire passer par le serveur pour les mêmes appareils.
