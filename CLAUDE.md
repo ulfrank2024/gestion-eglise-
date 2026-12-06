@@ -3736,3 +3736,24 @@ Le free tier dort après 15min. Pour que le cron à 9h s'exécute:
 **Vérifications après relance:** ✅ 28/28 tables `xeden`, ✅ données conservées (2 églises, 2 événements, 3 liens `church_users_v2`), ✅ Super Admin présent, ✅ accès `anon` refusé, ✅ bucket `xeden_event_images`, ✅ backend Vercel lit `xeden`, ✅ login mauvais mdp → 401 (correctif du 17/11 bien déployé). Aucune modification de code nécessaire.
 
 **Prévention:** garder un moyen de paiement valide dans Supabase → Billing ; en cas de `ERR_NAME_NOT_RESOLVED` sur `*.supabase.co`, vérifier d'abord la facturation et "Resume project".
+
+---
+
+### 2026-12-06 - Connexion admin/super admin via le serveur (« Load failed »)
+
+**Symptôme:** sur certains appareils (Safari iPhone/iPad), la connexion admin affichait « Load failed », même après changement de mot de passe. Le changement de mot de passe (qui passe par notre serveur) fonctionnait, lui.
+
+**Cause:** `AdminLoginPage` et `SuperAdminLoginPage` appelaient `supabase.auth.signInWithPassword()` **directement depuis le navigateur** → l'appareil doit joindre `*.supabase.co`. Si l'appareil/le réseau ne l'atteint pas (cache DNS après la panne, bloqueur, réseau filtré), Safari renvoie « Load failed ». `MemberLoginPage` passait déjà par le serveur et n'était pas concerné.
+
+**Correctifs:**
+1. **Nouveau `client/src/utils/authSession.js`**
+   - `loginThroughServer(email, password)` : connexion via `POST /api/auth/login` (Vercel), stocke le token ; transmet la session au client Supabase du navigateur **sans bloquer** (utile seulement pour les envois d'images vers Storage)
+   - `localSupabaseSignOut()` : déconnexion locale (`scope: 'local'`), sans appel réseau
+2. `AdminLoginPage.jsx` et `SuperAdminLoginPage.jsx` utilisent `loginThroughServer` ; le Super Admin affiche maintenant le vrai message d'erreur (réseau ≠ mauvais mot de passe)
+3. `SuperAdminLayout.jsx` : suppression de `supabase.auth.getSession()` (aurait renvoyé au login) → vérification par `/api/auth/me` comme l'espace admin
+4. `AdminLayout`, `SuperAdminLayout`, `MemberLayout` : déconnexion Supabase locale non bloquante
+5. `server/routes/auth.js` (`POST /login`) : **client Supabase jetable par requête** (le client partagé gardait la session en mémoire → risque de mélange entre connexions simultanées)
+
+**Tests:** build client ✅ ; serveur local + base réelle avec compte temporaire (supprimé) : mauvais mdp → 401 ✅, bon mdp → token + refresh_token ✅, 2 connexions simultanées → 2 sessions distinctes ✅, `/auth/me` avec le token → 200 ✅
+
+**Reste:** les envois d'images (événement, logo) se font encore directement vers Supabase Storage depuis le navigateur → à faire passer par le serveur pour les mêmes appareils.

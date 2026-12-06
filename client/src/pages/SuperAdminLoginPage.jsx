@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '../supabaseClient';
+import { loginThroughServer } from '../utils/authSession';
+import { getErrorMessage } from '../utils/errorHandler';
 import logo from '../assets/logo_eden.png'; // Importer le logo
 import { InlineSpinner } from '../components/LoadingSpinner';
 
@@ -19,25 +20,20 @@ const SuperAdminLoginPage = () => {
     setError('');
 
     try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (authError) {
-        throw authError;
-      }
-
-      if (data.session) {
-        // Pour un super admin, nous ne définissons pas de church_id dans le localStorage
-        localStorage.setItem('supabase.auth.token', JSON.stringify(data.session));
-        navigate('/super-admin/dashboard');
-      } else {
-        throw new Error('Login failed, no session data returned.');
-      }
+      // Connexion via notre serveur (stocke le token) — évite le « Load failed »
+      // des appareils qui n'arrivent pas à joindre Supabase directement.
+      // Pour un super admin, aucun church_id n'est stocké.
+      localStorage.removeItem('selected_church_id');
+      await loginThroughServer(email, password);
+      navigate('/super-admin/dashboard');
     } catch (err) {
       console.error('Login error:', err);
-      setError(t('login.error_invalid_credentials'));
+      // Mauvais identifiants → message dédié ; sinon (réseau, serveur) → message réel
+      setError(
+        err.response?.status === 401
+          ? t('login.error_invalid_credentials')
+          : getErrorMessage(err, t)
+      );
     } finally {
       setLoading(false);
     }

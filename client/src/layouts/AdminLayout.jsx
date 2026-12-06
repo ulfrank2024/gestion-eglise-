@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { localSupabaseSignOut } from '../utils/authSession';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import defaultLogo from '../assets/logo_eden.png';
@@ -11,7 +12,6 @@ import {
   MdNotifications, MdNotificationsNone, MdMarkEmailRead, MdOpenInNew
 } from 'react-icons/md';
 import { api } from '../api/api';
-import { supabase } from '../supabaseClient';
 import ChurchSuspendedPage from '../pages/ChurchSuspendedPage';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { setAppBadge } from '../utils/pwaBadge';
@@ -280,7 +280,7 @@ function AdminLayout() {
   const handleLogout = async () => {
     try {
       await api.auth.logout();
-      await supabase.auth.signOut();
+      await localSupabaseSignOut();
       localStorage.removeItem('supabase.auth.token');
       localStorage.removeItem('selected_church_id');
       navigate('/admin/login');

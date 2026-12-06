@@ -1,4 +1,5 @@
 const express = require('express');
+const { createClient } = require('@supabase/supabase-js');
 const { supabase, supabaseAdmin } = require('../db/supabase');
 const { protect } = require('../middleware/auth'); // Importer le middleware centralisé
 const { sendEmail, generatePasswordResetEmail } = require('../services/mailer');
@@ -11,7 +12,12 @@ const router = express.Router();
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    // Client jetable par requête : le client partagé `supabase` garderait la
+    // session en mémoire et deux connexions simultanées pourraient se mélanger.
+    const loginClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await loginClient.auth.signInWithPassword({
       email,
       password,
     });

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '../supabaseClient';
 import { api } from '../api/api';
+import { loginThroughServer } from '../utils/authSession';
 import logo from '../assets/logo_eden.png';
 import AlertMessage from '../components/AlertMessage';
 import { getErrorMessage } from '../utils/errorHandler';
@@ -38,18 +38,9 @@ function AdminLoginPage() {
     setError('');
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-
-      // Stocker le token
-      localStorage.setItem('supabase.auth.token', JSON.stringify({
-        access_token: data.session.access_token,
-        user: data.user
-      }));
+      // Connexion via notre serveur (stocke le token) — évite le « Load failed »
+      // des appareils qui n'arrivent pas à joindre Supabase directement
+      await loginThroughServer(email, password);
 
       // Récupérer toutes les églises de l'utilisateur
       const myChurches = await api.auth.myChurches();

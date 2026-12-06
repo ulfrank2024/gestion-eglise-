@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { localSupabaseSignOut } from '../utils/authSession';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/api';
-import { supabase } from '../supabaseClient';
 import defaultLogo from '../assets/logo_eden.png';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { setAppBadge, clearAppBadge } from '../utils/pwaBadge';
@@ -142,7 +142,7 @@ function MemberLayout() {
   const handleLogout = async () => {
     try {
       await api.auth.logout();
-      await supabase.auth.signOut();
+      await localSupabaseSignOut();
     } catch (err) {
       console.error('Logout error:', err);
     } finally {

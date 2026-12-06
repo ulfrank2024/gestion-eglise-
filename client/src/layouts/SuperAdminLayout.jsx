@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { localSupabaseSignOut } from '../utils/authSession';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import logo from '../assets/logo_eden.png';
@@ -7,7 +8,6 @@ import {
   MdExpandMore, MdExpandLess, MdLogout, MdSettings, MdHistory, MdExtension
 } from 'react-icons/md';
 import { api } from '../api/api';
-import { supabase } from '../supabaseClient';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 function SuperAdminLayout() {
@@ -25,9 +25,10 @@ function SuperAdminLayout() {
   React.useEffect(() => {
     const verifyAuth = async () => {
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-
-        if (sessionError || !session) {
+        // Pas de supabase.auth.getSession() : la connexion passe par notre serveur,
+        // le navigateur n'a pas forcément de session Supabase. Le token stocké
+        // est validé côté serveur par /api/auth/me.
+        if (!localStorage.getItem('supabase.auth.token')) {
           throw new Error('No active session.');
         }
 
@@ -59,7 +60,7 @@ function SuperAdminLayout() {
   const handleLogout = async () => {
     try {
       await api.auth.logout();
-      await supabase.auth.signOut();
+      await localSupabaseSignOut();
       localStorage.removeItem('supabase.auth.token');
       localStorage.removeItem('selected_church_id');
       navigate('/super-admin/login');
