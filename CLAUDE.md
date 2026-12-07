@@ -3766,3 +3766,21 @@ Le free tier dort après 15min. Pour que le cron à 9h s'exécute:
   - ✅ Mauvais mot de passe Admin / Membre / Super Admin → message « Identifiants invalides… » affiché
 
 **Reste:** les envois d'images (événement, logo) se font encore directement vers Supabase Storage depuis le navigateur → à faire passer par le serveur pour les mêmes appareils.
+
+---
+
+### 2026-12-06 - QR code de pointage pointait vers `localhost`
+
+**Symptôme:** scan du QR code de pointage (page détail événement côté admin) → Safari « connexion au serveur impossible », adresse `localhost`.
+
+**Cause:** `GET /api/admin/events_v2/:eventId/qrcode-checkin` construisait l'URL avec `process.env.BACKEND_BASE_URL || 'http://localhost:5001'` ; la variable n'existe pas sur Vercel → **tous** les QR de pointage générés dans l'app contenaient `http://localhost:5001/...`. (Le QR d'inscription, construit côté client avec `window.location.origin`, n'était pas touché.)
+
+**Correctif:**
+- Nouveau `server/utils/publicUrl.js` → `getPublicBackendUrl(req)` : `BACKEND_BASE_URL` si elle est définie et publique (guillemets/slash final retirés), sinon l'adresse réelle de la requête (`x-forwarded-proto` + `x-forwarded-host`), sinon `localhost` uniquement en dev
+- `adminRoutes.js` utilise ce helper pour le QR de pointage (commit `5be0310`)
+
+**Tests:**
+- Unitaires : variable absente / = localhost → `https://gestion-eglise-yg6t.vercel.app` ✅, variable publique respectée ✅, dev local → `localhost:5001` ✅
+- Bout en bout en production (navigateur iPhone 13 simulé, église/admin/événement temporaires supprimés ensuite) : QR décodé → bonne adresse ✅ → scan → `/checkin-form/` ✅ → « Confirmer ma présence » → `/welcome/` ✅ → `checkin_count = 1` + fiche `checkin_entries_v2` enregistrée ✅
+
+**À noter:** les QR de pointage déjà imprimés/enregistrés depuis l'app avant ce correctif sont faux → les re-télécharger depuis la page de l'événement.
