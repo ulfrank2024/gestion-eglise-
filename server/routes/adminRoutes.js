@@ -6,6 +6,7 @@ const { logActivity, MODULES, ACTIONS } = require('../services/activityLogger');
 const { notifyAllAdmins, notifyAllMembers, NOTIFICATION_ICONS } = require('../services/notificationService');
 const router = express.Router();
 const qrcode = require('qrcode');
+const { getPublicBackendUrl } = require('../utils/publicUrl');
 
 // --- Endpoints CRUD pour les événements (protégés Admin) ---
 
@@ -583,7 +584,7 @@ router.get('/events_v2/:eventId/qrcode-checkin', protect, isSuperAdminOrChurchAd
     }
     if (!event) return res.status(404).json({ error: 'Event not found or not authorized' });
 
-    const backendBaseUrl = process.env.BACKEND_BASE_URL || 'http://localhost:5001';
+    const backendBaseUrl = getPublicBackendUrl(req);
     const checkinUrl = `${backendBaseUrl}/api/public/${req.user.church_id}/checkin/${eventId}`;
 
     const qrCodeDataUrl = await qrcode.toDataURL(checkinUrl, { errorCorrectionLevel: 'H', width: 256 });
